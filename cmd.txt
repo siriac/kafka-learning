@@ -1,0 +1,91 @@
+Cette commande va afficher les offsets de chaque partition.
+
+/opt/kafka/bin/kafka-run-class.sh kafka.tools.GetOffsetShell \
+--broker-list kafka1:9092 \
+--topic orders
+
+Commande pour décrire un groupe
+
+kafka-consumer-groups.sh \
+--bootstrap-server kafka1:9092 \
+--describe \
+--group orders-group
+
+
+/opt/kafka/bin/kafka-console-producer.sh \
+--bootstrap-server kafka1:9092 \
+--topic orders \
+--property "parse.key=true" \
+--property "key.separator=:"
+
+etapes
+Tu peux lancer :
+
+docker compose down
+
+puis : docker compose up -d
+
+Ensuite vérifie :
+
+docker ps
+
+Puis : docker compose logs kafka1
+Tu dois voir des messages indiquant que le broker est démarré et qu'il rejoint le quorum KRaft.
+
+Vérifie aussi que le cluster fonctionne
+
+Par exemple :
+docker exec kafka1 kafka-topics.sh \
+--bootstrap-server kafka1:9092 \
+--list
+
+Tu devrais retrouver ton topic :
+
+orders
+2. Vérifie les logs de kafka1
+
+Exécute :
+
+docker logs kafka1 --tail 100
+
+Je veux voir si le broker est bien démarré ou s'il y a une erreur.
+
+3. Vérifie que le quorum KRaft est formé
+
+Depuis kafka1 :
+
+/opt/kafka/bin/kafka-metadata-quorum.sh \
+--bootstrap-server kafka1:9092 \
+describe --status
+
+4. Vérifie les brokers enregistrés
+
+Toujours dans kafka1 :
+
+/opt/kafka/bin/kafka-broker-api-versions.sh \
+--bootstrap-server kafka1:9092
+
+Tu devrais voir les trois brokers.
+
+kafka1:/$ env | grep KAFKA_ADVERTISED
+
+curl -v telnet://localhost:29092
+
+https://github.com/siriac/kafka-spring.git
+
+/opt/kafka/bin/kafka-run-class.sh kafka.tools.GetOffsetShell \
+--bootstrap-server kafka1:9092 \
+--topic orders
+
+
+/opt/kafka/bin/kafka-metadata-quorum.sh \
+--bootstrap-server kafka1:9092 \
+describe --status
+
+/opt/kafka/bin/kafka-configs.sh \
+--bootstrap-server kafka1:9092 \
+--entity-type brokers \
+--entity-name 1 \
+--describe
+
+docker inspect kafka2 --format '{{json .NetworkSettings.Networks}}'

@@ -1,3 +1,31 @@
+#              
+# Un listener est une adresse réseau sur laquelle Kafka écoute des connexions.
+# On peut voir un broker Kafka comme un serveur qui possède plusieurs "portes d'entrée".            
+#
+#             Kafka Broker
+#
+#          +----------------------+
+#          |                      |
+#          |   INTERNAL : 9092    |  <--- communication interne
+#          |                      |
+#          |   EXTERNAL : 29092   |  <--- clients externes
+#          |                      |
+#          |   CONTROLLER : 9093  |  <--- KRaft controller
+#          |                      |
+#          +----------------------+
+#
+# Chaque porte a :
+# un nom (INTERNAL, EXTERNAL, CONTROLLER)
+# un protocole (PLAINTEXT, SSL, SASL...)
+# un port
+#
+#
+#
+#
+#
+#
+#
+#
 services:
   kafka1:
     image: apache/kafka:3.7.0
@@ -5,23 +33,71 @@ services:
     hostname: kafka1
     ports:
       - "9092:9092"
+      - "29092:29092"
     environment:
+
+    # ==========================
+    # Identification du broker
+    # ==========================
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka1:9092
+    
+    # ==========================
+    # Listeners
+    # ==========================
+    #
+    # INTERNAL  : communication Broker <-> Broker
+    # EXTERNAL  : applications (Spring Boot)
+    # CONTROLLER: quorum KRaft
+    #
+# KAFKA_LISTENERS équivaut à dire :
+#Créer une porte appelée INTERNAL Cette porte écoute sur le port 9092
+#Créer une porte appelée EXTERNAL Cette porte écoute sur le port 29092
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:29092,CONTROLLER://:9093
+    
+    # ==========================
+    # Adresses annoncées
+    # ==========================
+    #
+    # INTERNAL :
+    # utilisé par kafka2 et kafka3
+    #
+    # EXTERNAL :
+    # utilisé par les applications clientes
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:9092,EXTERNAL://localhost:29092 #ominous-space-fiesta-jq95g9gw7rj2jj9p-29092.app.github.dev:29092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER # Port utiliser pour la communication entre Brokers
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+
+    # ==========================
+    # Protocoles
+    # ==========================
+# KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: BROKERS:PLAINTEXT CLIENTS:SSL
+# Kafka comprend : 
+# Si une connexion arrive sur le listener BROKERS → utiliser le protocole PLAINTEXT
+# Si une connexion arrive sur le listener CLIENTS → utiliser le protocole SSL     
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+
+    # ==========================
+    # Listener utilisé entre brokers
+    # ==========================
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      # ==========================
+      # Stockage
+      # ==========================
       KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+    # ==========================
+    # Valeurs par défaut
+    # ==========================
       KAFKA_NUM_PARTITIONS: 6
       KAFKA_DEFAULT_REPLICATION_FACTOR: 3
       KAFKA_MIN_INSYNC_REPLICAS: 2
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
     volumes:
       - kafka1-data:/var/lib/kafka/data
     networks:
@@ -31,16 +107,18 @@ services:
     image: apache/kafka:3.7.0
     container_name: kafka2
     hostname: kafka2
+    ports:
+      - "39092:29092"
     environment:
       KAFKA_NODE_ID: 2
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka2:9092
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka2:9092,EXTERNAL://localhost:39092 #ominous-space-fiesta-jq95g9gw7rj2jj9p-39092.app.github.dev:39092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_LOG_DIRS: /var/lib/kafka/data
       KAFKA_NUM_PARTITIONS: 6
       KAFKA_DEFAULT_REPLICATION_FACTOR: 3
@@ -48,6 +126,7 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
     volumes:
       - kafka2-data:/var/lib/kafka/data
     networks:
@@ -57,16 +136,18 @@ services:
     image: apache/kafka:3.7.0
     container_name: kafka3
     hostname: kafka3
+    ports:
+      - "49092:29092"
     environment:
       KAFKA_NODE_ID: 3
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka3:9092
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka3:9092,EXTERNAL://localhost:49092 #ominous-space-fiesta-jq95g9gw7rj2jj9p-49092.app.github.dev:49092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_LOG_DIRS: /var/lib/kafka/data
       KAFKA_NUM_PARTITIONS: 6
       KAFKA_DEFAULT_REPLICATION_FACTOR: 3
@@ -74,6 +155,7 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
     volumes:
       - kafka3-data:/var/lib/kafka/data
     networks:
@@ -82,7 +164,7 @@ services:
     image: provectuslabs/kafka-ui:latest
     container_name: kafka-ui
     ports:
-      - "8080:8080"
+      - "8082:8082"
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:9092
