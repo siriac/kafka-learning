@@ -89,3 +89,6 @@ describe --status
 --describe
 
 docker inspect kafka2 --format '{{json .NetworkSettings.Networks}}'
+
+pour lancer une deuxieme instances de l'application spring
+mvn spring-boot:run -Dspring-boot.run.arguments="--server.port=8081"
