@@ -92,3 +92,9 @@ docker inspect kafka2 --format '{{json .NetworkSettings.Networks}}'
 
 pour lancer une deuxieme instances de l'application spring
 mvn spring-boot:run -Dspring-boot.run.arguments="--server.port=8081"
+
+Supprimer le sujet du Registry.
+curl -X DELETE http://localhost:8081/subjects/orders-value
+
+Puis
+curl -X DELETE http://localhost:8081/subjects/orders-value?permanent=true
